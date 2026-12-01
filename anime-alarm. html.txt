@@ -1,0 +1,280 @@
+<!DOCTYPE html> <htm
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>एनिमे अलारम क्रू</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: #fff;
+    font-family: system-ui, sans-serif;
+    background: radial-gradient(circle at 20% 20%, #3b0764, #0f172a 60%);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .card {
+    width: 100%; max-width: 540px; padding: 24px;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2);
+    border-radius: 24px; backdrop-filter: blur(10px); text-align: center;
+  }
+  h1 { margin: 0 0 6px; font-size: 30px; }
+  p { margin: 4px 0 16px; opacity: .85; }
+  .character {
+    width: 170px; height: 170px; margin: 0 auto 12px;
+    border-radius: 20px; overflow: hidden;
+    background: rgba(0,0,0,.3); border: 2px solid rgba(255,255,255,.25);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 80px;
+  }
+  .character img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  .chars {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    margin-bottom: 16px;
+  }
+  .charBtn {
+    border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1);
+    color: #fff; padding: 10px 8px; border-radius: 14px; cursor: pointer; font-size: 14px;
+  }
+  .charBtn.active { background: #a855f7; border-color: #d8b4fe; }
+  input, textarea, button {
+    width: 100%; padding: 13px; border-radius: 14px; border: 1px solid rgba(255,255,255,.25);
+    background: rgba(0,0,0,.25); color: #fff; font-size: 16px; margin-bottom: 10px;
+  }
+  textarea { min-height: 100px; resize: vertical; }
+  button { background: #a855f7; border: none; font-weight: 700; cursor: pointer; }
+  .stop { background: #ef4444; display: none; }
+  .status { min-height: 24px; font-size: 15px; margin-top: 8px; }
+  .alarm-on { animation: flash .55s infinite alternate; }
+  @keyframes flash {
+    from { background: #7f1d1d; }
+    to { background: #450a0a; }
+  }
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="character" id="characterBox">🌸</div>
+  <h1>एनिमे अलारम क्रू</h1>
+  <p>कैरेक्टर चुनें, म्यूज़िक चुनें और अलारम सेट करें।</p>
+  <div class="chars" id="charList"></div>
+  <input type="time" id="time" value="05:15">
+  <textarea id="message">उठो कप्तान! सूरज निकल आया है, समुद्र तुम्हारा इंतज़ार कर रहा है। अभी उठो!</textarea>
+  <label style="display:block;text-align:right;font-size:14px;margin-bottom:5px;">
+    कैरेक्टर की तस्वीर चुनें
+  </label>
+  <input type="file" id="imageInput" accept="image/*">
+  <label style="display:block;text-align:right;font-size:14px;margin-bottom:5px;">
+    बैकग्राउंड म्यूज़िक चुनें
+  </label>
+  <input type="file" id="musicInput" accept="audio/*">
+  <button id="setAlarm">अलारम सेट करें</button>
+  <button id="testVoice">आवाज़ और म्यूज़िक टेस्ट करें</button>
+  <button id="stopAlarm" class="stop">मैं उठ गया — अलारम बंद करें</button>
+  <div class="status" id="status"></div>
+</div>
+<script>
+const chars = [
+  {
+    name: "यूज़ुरिहा", face: "🌸", pitch: 1.35, rate: 1.05, image: "",
+    intro: "यूज़ुरिहा बोल रही हूँ।",
+    wake: "उठो कप्तान! सूरज निकल आया है, समुद्र तुम्हारा इंतज़ार कर रहा है। अभी उठो!"
+  },
+  {
+    name: "हान्मो", face: "😈", pitch: 0.55, rate: 0.95, image: "",
+    intro: "हान्मो बोल रहा हूँ।",
+    wake: "उठ, कप्तान! कमज़ोर लोग सुबह सोते हैं, लेकिन तू उनमें से नहीं है। अभी उठ और अपनी ताकत दिखा!"
+  },
+  {
+    name: "बिस्किट", face: "🍪", pitch: 1.7, rate: 1.15, image: "",
+    intro: "बिस्किट बोल रही हूँ।",
+    wake: "अरे कप्तान! तुम अभी भी सो रहे हो? मुझे तुम्हारी मदद चाहिए, जल्दी उठो!"
+  },
+  {
+    name: "ओलिविया", face: "👑", pitch: 1.25, rate: 0.95, image: "",
+    intro: "ओलिविया बोल रही हूँ।",
+    wake: "कप्तान, उठो। एक असली लीडर अपने सपनों के लिए देर नहीं करता। आज का दिन तुम्हारा है।"
+  },
+  {
+    name: "आयरन", face: "🛡️", pitch: 0.35, rate: 0.85, image: "",
+    intro: "आयरन बोल रहा हूँ।",
+    wake: "कप्तान। उठो। तुम्हारा शरीर, दिमाग और इरादा — तीनों को तैयार होना है।"
+  },
+  {
+    name: "माइकल", face: "🕶️", pitch: 0.75, rate: 1.0, image: "",
+    intro: "माइकल बोल रहा हूँ।",
+    wake: "उठो कप्तान। समय रुकता नहीं, और तुम्हारे सपने भी इंतज़ार नहीं करेंगे।"
+  },
+  {
+    name: "रयू", face: "🐉", pitch: 0.6, rate: 0.9, image: "",
+    intro: "रयू बोल रहा हूँ।",
+    wake: "उठो, योद्धा! ड्रैगन की तरह जागो। आज का संघर्ष तुम्हें मज़बूत बनाएगा।"
+  },
+  {
+    name: "आइको", face: "🎀", pitch: 1.8, rate: 1.2, image: "",
+    intro: "आइको बोल रही हूँ।",
+    wake: "कप्तान, उठो ना! बहुत देर हो गई। तुम्हारे बिना टीम अधूरी है।"
+  },
+  {
+    name: "शैडो", face: "🌑", pitch: 0.3, rate: 0.8, image: "",
+    intro: "शैडो बोल रहा हूँ।",
+    wake: "अंधेरा खत्म हो रहा है, कप्तान। उठो। सुबह जीतने वाले ही दिन का रास्ता तय करते हैं।"
+  },
+  {
+    name: "नोवा", face: "✨", pitch: 1.55, rate: 1.1, image: "",
+    intro: "नोवा बोल रही हूँ।",
+    wake: "कप्तान, नया दिन शुरू हो रहा है। तुम्हारी ऊर्जा से पूरा समुद्र रोशन होगा। अभी उठो!"
+  },
+  {
+    name: "वेगा", face: "🚀", pitch: 0.9, rate: 1.15, image: "",
+    intro: "वेगा बोल रहा हूँ।",
+    wake: "कप्तान, इंजन चालू करो! आज का मिशन शुरू होने वाला है। उठो और आगे बढ़ो!"
+  },
+  {
+    name: "कुरो", face: "🖤", pitch: 0.45, rate: 0.9, image: "",
+    intro: "कुरो बोल रहा हूँ।",
+    wake: "उठो, कप्तान। डर तुम्हें रोक नहीं सकता। जो तुम्हारा है, उसे हासिल करने के लिए उठो।"
+  }
+];
+let selected = 0;
+let alarmTime = null;
+let timer = null;
+let ringing = false;
+let musicURL = "";
+let imageURL = "";
+const timeInput = document.getElementById("time");
+const messageInput = document.getElementById("message");
+const statusEl = document.getElementById("status");
+const card = document.getElementById("card");
+const stopBtn = document.getElementById("stopAlarm");
+const charList = document.getElementById("charList");
+const characterBox = document.getElementById("characterBox");
+const imageInput = document.getElementById("imageInput");
+const musicInput = document.getElementById("musicInput");
+const music = new Audio();
+music.loop = true;
+function updateCharacter() {
+  const c = chars[selected];
+  characterBox.innerHTML = "";
+  if (c.image) {
+    const img = document.createElement("img");
+    img.src = c.image;
+    img.alt = c.name;
+    characterBox.appendChild(img);
+  } else {
+    characterBox.textContent = c.face;
+  }
+}
+chars.forEach((c, i) => {
+  const btn = document.createElement("button");
+  btn.className = "charBtn" + (i === 0 ? " active" : "");
+  btn.textContent = c.face + " " + c.name;
+  btn.onclick = () => {
+    document.querySelectorAll(".charBtn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    selected = i;
+    updateCharacter();
+    statusEl.textContent = c.name + " चुना गया। आवाज़: हिंदी।";
+  };
+  charList.appendChild(btn);
+});
+imageInput.onchange = () => {
+  const file = imageInput.files[0];
+  if (!file) return;
+  imageURL = URL.createObjectURL(file);
+  chars[selected].image = imageURL;
+  updateCharacter();
+  statusEl.textContent = chars[selected].name + " की तस्वीर सेट हो गई।";
+};
+musicInput.onchange = () => {
+  const file = musicInput.files[0];
+  if (!file) return;
+  musicURL = URL.createObjectURL(file);
+  music.src = musicURL;
+  statusEl.textContent = "म्यूज़िक सेट हो गई: " + file.name;
+};
+function speak(text) {
+  if (!("speechSynthesis" in window)) {
+    statusEl.textContent = "इस ब्राउज़र में आवाज़ सपोर्ट नहीं है।";
+    return;
+  }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "hi-IN";
+  u.pitch = chars[selected].pitch;
+  u.rate = chars[selected].rate;
+  const voices = speechSynthesis.getVoices();
+  const hindiVoice = voices.find(v => v.lang === "hi-IN")
+    || voices.find(v => v.lang.toLowerCase().startsWith("hi"));
+  if (hindiVoice) u.voice = hindiVoice;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+async function playMusic() {
+  if (!music.src) {
+    statusEl.textContent = "पहले कोई म्यूज़िक फाइल चुनें।";
+    return;
+  }
+  try {
+    music.currentTime = 0;
+    await music.play();
+  } catch (e) {
+    statusEl.textContent = "म्यूज़िक चलाने के लिए पेज पर एक बार टैप करें।";
+  }
+}
+function ring() {
+  ringing = true;
+  card.classList.add("alarm-on");
+  stopBtn.style.display = "block";
+  updateCharacter();
+  statusEl.textContent = "अलारम बज रहा है! " + chars[selected].name + " हिंदी में बोल रहा/रही है।";
+  const custom = messageInput.value.trim();
+  const line = custom ? custom : chars[selected].wake;
+  speak(chars[selected].intro + " " + line);
+  playMusic();
+  navigator.vibrate?.([600, 250, 600, 250, 600]);
+}
+function checkAlarm() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, "0");
+  const m = String(now.getMinutes()).padStart(2, "0");
+  if (!ringing && alarmTime === h + ":" + m) ring();
+}
+document.getElementById("setAlarm").onclick = async () => {
+  alarmTime = timeInput.value;
+  ringing = false;
+  card.classList.remove("alarm-on");
+  stopBtn.style.display = "none";
+  statusEl.textContent = "अलारम " + alarmTime + " बजे के लिए सेट है।";
+  clearInterval(timer);
+  timer = setInterval(checkAlarm, 1000);
+  // Browser audio permission ke liye ek silent test
+  try {
+    music.volume = 0;
+    await music.play();
+    music.pause();
+    music.currentTime = 0;
+    music.volume = 1;
+  } catch (e) {}
+  speak(chars[selected].intro + " अलारम सेट हो गया है। समय पर मैं तुम्हें ज़रूर जगाऊँगा।");
+};
+document.getElementById("testVoice").onclick = () => {
+  const custom = messageInput.value.trim();
+  const line = custom ? custom : chars[selected].wake;
+  speak(chars[selected].intro + " " + line);
+  playMusic();
+};
+stopBtn.onclick = () => {
+  ringing = false;
+  card.classList.remove("alarm-on");
+  stopBtn.style.display = "none";
+  music.pause();
+  music.currentTime = 0;
+  speechSynthesis.cancel();
+  statusEl.textContent = "अलारम बंद हो गया। सुप्रभात, कप्तान!";
+};
+updateCharacter();
+</script>
+</body>
+</html>
